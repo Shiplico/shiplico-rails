@@ -5,6 +5,7 @@ require_relative "rails/engine"
 
 module Shiplico
   module Rails
+    @listeners = []
     @mutex = Mutex.new
 
     class << self
@@ -15,9 +16,20 @@ module Shiplico
         end
       end
 
-      # Forgets the client, for the tests.
+      # Calls the block when Shiplico sends a message of this type. Without a type, it gets all the messages.
+      #
+      # @yieldparam event [Shiplico::WebhookEvent]
+      def on(type = nil, &block)
+        raise ArgumentError, "Give a block." unless block
+
+        @listeners << [ type&.to_s, block ]
+        nil
+      end
+
+      # Forgets the client and the listeners, for the tests.
       def reset!
         @mutex.synchronize { @client = nil }
+        @listeners.clear
       end
 
       private
