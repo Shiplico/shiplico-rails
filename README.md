@@ -35,3 +35,27 @@ Shiplico::Rails.client.orders.upsert("1001", reference: "CMD-1001")
 
 The [SDK](https://github.com/Shiplico/shiplico-sdk-ruby) describes each call.
 
+## Webhooks
+
+1. Mount the engine in `config/routes.rb`:
+
+    ```ruby
+    mount Shiplico::Rails::Engine => "/shiplico"
+    ```
+
+2. In Shiplico, open **Webhooks** and add the address `https://<your application>/shiplico/webhook`. Copy the secret into `SHIPLICO_WEBHOOK_SECRET`. Without the secret, every message is refused.
+
+3. Listen to a type of message in `config/initializers/shiplico.rb`:
+
+    ```ruby
+    Shiplico::Rails.on "label.created" do |event|
+      SaveTrackingNumberJob.perform_later(event.data["order"]["id"], event.data["trackingNumber"])
+    end
+    ```
+
+The types are `label.created`, `label.refused`, `label.cancelled`, `return.created`, `batch.completed` and `ping`. Without a type, `on` listens to all of them.
+
+Shiplico waits 5 seconds for the answer, so put long work in a queue. When a listener fails, the answer is an error and Shiplico sends the message again, for almost six hours. After a success, the cache of Rails remembers the message for one day, and a repeat is ignored. Two servers must share this memory.
+
+When `simulated` is `true` in the data, the label is a specimen: do not send its number to the buyer.
+
