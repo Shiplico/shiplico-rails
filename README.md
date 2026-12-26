@@ -13,3 +13,17 @@ The API cannot create a label: a person confirms each batch in Shiplico.
 - Ruby 3.2 or later
 - A Shiplico plan that includes the API: Pro, Business or Scale
 
+## Installation
+
+```bash
+bundle add shiplico-rails
+```
+
+Create a key under **API keys** in Shiplico. Keep it on your server: it opens the whole shop. Put it in the variable `SHIPLICO_KEY`, or read it from the credentials in `config/application.rb`:
+
+```ruby
+config.shiplico.api_key = credentials.dig(:shiplico, :api_key)
+config.shiplico.webhook_secret = credentials.dig(:shiplico, :webhook_secret)
+config.shiplico.locale = "fr" # the language of the problems of an order
+```
+
