@@ -35,6 +35,13 @@ class RailsTest < ActionDispatch::IntegrationTest
     assert_equal [ "msg_1" ], @calls
   end
 
+  test "a bad signature is refused" do
+    listen
+
+    assert_equal 401, receive(secret: "whsec_c2VjcmV0")
+    assert_empty @calls
+  end
+
   private
 
   def listen
