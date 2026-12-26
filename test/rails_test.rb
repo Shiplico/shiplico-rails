@@ -21,6 +21,20 @@ class RailsTest < ActionDispatch::IntegrationTest
     assert_equal 3, @calls.size
   end
 
+  test "a message comes back after a failure" do
+    fails = true
+    Shiplico::Rails.on("label.created") do |event|
+      raise "The listener fails." if fails
+
+      @calls << event.id
+    end
+
+    assert_equal 500, receive
+    fails = false
+    assert_equal 204, receive
+    assert_equal [ "msg_1" ], @calls
+  end
+
   private
 
   def listen
