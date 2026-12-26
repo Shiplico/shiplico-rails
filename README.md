@@ -79,3 +79,6 @@ git push
 
 GitHub runs the tests, chooses the number from the commits, writes the changelog and creates the release. It also publishes the gem on RubyGems.
 
+## License
+
+The gem is available under the [MIT License](LICENSE).
