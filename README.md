@@ -7,3 +7,9 @@ This engine gives the client of the [Shiplico Ruby SDK](https://github.com/Shipl
 
 The API cannot create a label: a person confirms each batch in Shiplico.
 
+## Requirements
+
+- Rails 7.2 or later
+- Ruby 3.2 or later
+- A Shiplico plan that includes the API: Pro, Business or Scale
+
