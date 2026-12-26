@@ -9,6 +9,16 @@ class RailsTest < ActionDispatch::IntegrationTest
     @calls = []
   end
 
+  test "the client uses the configuration" do
+    stub_request(:get, "https://api.shiplico.com/orders").to_return(body: '{"member":[],"totalItems":0}')
+
+    Shiplico::Rails.client.orders.list
+
+    assert_requested(:get, "https://api.shiplico.com/orders",
+                     headers: { "Authorization" => "Bearer shiplico_test", "Accept-Language" => "fr" })
+    assert_same Shiplico::Rails.client, Shiplico::Rails.client
+  end
+
   test "a message reaches the listeners once" do
     listen
 
