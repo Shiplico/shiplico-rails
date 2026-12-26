@@ -35,6 +35,26 @@ Shiplico::Rails.client.orders.upsert("1001", reference: "CMD-1001")
 
 The [SDK](https://github.com/Shiplico/shiplico-sdk-ruby) describes each call.
 
+### Pickup points
+
+When the buyer chose a service with a pickup point, your page can show the points near their address. The weight is in grams.
+
+```ruby
+class PickupPointsController < ApplicationController
+  def index
+    points = Shiplico::Rails.client.pickup_points.list(
+      delivery_mode: "Pickup point",
+      country: "FR",
+      postal_code: params.expect(:postal_code),
+      weight: 1600
+    )
+    render json: points.map(&:to_h)
+  end
+end
+```
+
+Save the choice of the buyer, then send its `id` and its `network` in the fields `pickup_point:` and `pickup_network:` of the order. The delivery mode is the one of your shop. A delivery rule in Shiplico must link it to a service with a pickup point.
+
 ## Webhooks
 
 1. Mount the engine in `config/routes.rb`:
