@@ -1,0 +1,44 @@
+require "test_helper"
+
+class RailsTest < ActionDispatch::IntegrationTest
+  def app = ShopApplication
+
+  setup do
+    Rails.cache.clear
+    Shiplico::Rails.reset!
+    @calls = []
+  end
+
+  test "a message reaches the listeners once" do
+    listen
+
+    assert_equal 204, receive
+    assert_equal 204, receive
+    assert_equal [ "any label.created", "label 6A123" ], @calls
+
+    receive(id: "msg_2", type: "ping")
+    assert_equal "any ping", @calls.last
+    assert_equal 3, @calls.size
+  end
+
+  private
+
+  def listen
+    Shiplico::Rails.on { |event| @calls << "any #{event.type}" }
+    Shiplico::Rails.on("label.created") { |event| @calls << "label #{event.data["trackingNumber"]}" }
+  end
+
+  def receive(id: "msg_1", type: "label.created", secret: SECRET)
+    body = JSON.generate(type:, timestamp: "2026-12-25T09:30:00+00:00", data: { trackingNumber: "6A123" })
+    time = Time.now.to_i
+    key = secret.delete_prefix("whsec_").unpack1("m0")
+    signature = [ OpenSSL::HMAC.digest("SHA256", key, "#{id}.#{time}.#{body}") ].pack("m0")
+
+    post "/shiplico/webhook", params: body, headers: {
+      "Content-Type" => "application/json",
+      "Webhook-Id" => id,
+      "Webhook-Timestamp" => time.to_s,
+      "Webhook-Signature" => "v1,#{signature}"
+    }
+  end
+end
