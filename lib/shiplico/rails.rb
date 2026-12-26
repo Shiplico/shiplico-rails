@@ -48,6 +48,8 @@ module Shiplico
         @listeners.clear
       end
 
+      def webhook_secret = config.webhook_secret || ENV["SHIPLICO_WEBHOOK_SECRET"]
+
       private
 
       def config = ::Rails.application.config.shiplico
