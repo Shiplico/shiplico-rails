@@ -45,6 +45,29 @@ class RailsTest < ActionDispatch::IntegrationTest
     assert_equal [ "msg_1" ], @calls
   end
 
+  test "a message refreshes the delivery modes" do
+    api = stub_modes(modes("Express delivery"), modes("Tracked delivery"))
+
+    assert_equal 990, Shiplico::Rails.delivery_modes.first.price_for(country: "DE", weight: 800)
+    assert_equal "Express delivery", Shiplico::Rails.delivery_modes.first.name
+    assert_requested api, times: 1
+
+    assert_equal 204, receive(type: "delivery_modes.updated")
+    assert_equal "Tracked delivery", Shiplico::Rails.delivery_modes.first.name
+    assert_requested api, times: 2
+  end
+
+  test "the old modes stay when the API fails" do
+    api = stub_modes({ status: 403, body: "{}" }, modes("Express delivery"), { status: 403, body: "{}" })
+
+    assert_raises(Shiplico::Error) { Shiplico::Rails.delivery_modes }
+    Shiplico::Rails.delivery_modes
+    travel 1.day do
+      2.times { assert_equal "Express delivery", Shiplico::Rails.delivery_modes.first.name }
+    end
+    assert_requested api, times: 3
+  end
+
   test "a bad signature is refused" do
     listen
 
@@ -53,6 +76,15 @@ class RailsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def stub_modes(*answers) = stub_request(:get, "#{Shiplico::Client::API_URL}/delivery-modes").to_return(*answers)
+
+  def modes(name)
+    mode = { id: "1", name:, carrier: "ups", carrierName: "UPS", service: "ups_standard", currency: "EUR",
+             prices: [ { country: "DE", maxWeight: 1000, amount: 990 } ] }
+
+    { body: JSON.generate(member: [ mode ], totalItems: 1) }
+  end
 
   def listen
     Shiplico::Rails.on { |event| @calls << "any #{event.type}" }

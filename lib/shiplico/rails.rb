@@ -2,6 +2,7 @@ require "shiplico"
 
 require_relative "rails/version"
 require_relative "rails/engine"
+require_relative "rails/delivery_modes"
 
 module Shiplico
   module Rails
@@ -20,6 +21,13 @@ module Shiplico
         end
       end
 
+      # The modes that the merchant offers at the checkout.
+      #
+      # The cache of Rails keeps a copy. When the API does not answer, the checkout keeps the old modes.
+      #
+      # @return [Array<Shiplico::DeliveryMode>]
+      def delivery_modes = DeliveryModes.list
+
       # Calls the block when Shiplico sends a message of this type. Without a type, it gets all the messages.
       #
       # @yieldparam event [Shiplico::WebhookEvent]
@@ -37,6 +45,8 @@ module Shiplico
         key = "shiplico:webhook:#{event.id}"
         return if ::Rails.cache.exist?(key)
 
+        # Before the listeners, so they find the new modes.
+        DeliveryModes.refresh if event.type == "delivery_modes.updated"
         @listeners.each { |type, block| block.call(event) if type.nil? || type == event.type }
         # After the listeners: when one of them fails, the next attempt must reach it.
         ::Rails.cache.write(key, true, expires_in: MEMORY)
