@@ -59,3 +59,23 @@ Shiplico waits 5 seconds for the answer, so put long work in a queue. When a lis
 
 When `simulated` is `true` in the data, the label is a specimen: do not send its number to the buyer.
 
+## Development
+
+```bash
+bundle install
+bundle exec rake test
+bundle exec rubocop
+```
+
+### Release
+
+The commits follow [Conventional Commits](https://www.conventionalcommits.org/). To publish a version, merge `main` into `stable`:
+
+```bash
+git switch stable
+git merge main
+git push
+```
+
+GitHub runs the tests, chooses the number from the commits, writes the changelog and creates the release. It also publishes the gem on RubyGems.
+
