@@ -27,3 +27,11 @@ config.shiplico.webhook_secret = credentials.dig(:shiplico, :webhook_secret)
 config.shiplico.locale = "fr" # the language of the problems of an order
 ```
 
+## Calls to the API
+
+```ruby
+Shiplico::Rails.client.orders.upsert("1001", reference: "CMD-1001")
+```
+
+The [SDK](https://github.com/Shiplico/shiplico-sdk-ruby) describes each call.
+
