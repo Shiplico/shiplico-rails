@@ -3,7 +3,12 @@
 [![CI](https://github.com/Shiplico/shiplico-rails/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiplico/shiplico-rails/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/Shiplico/shiplico-rails)](LICENSE)
 
-This engine gives the client of the [Shiplico Ruby SDK](https://github.com/Shiplico/shiplico-sdk-ruby) to a Rails application. It also receives the webhooks of Shiplico and calls your code.
+This engine gives the client of the [Shiplico Ruby SDK](https://github.com/Shiplico/shiplico-sdk-ruby) to a Rails application. It covers the two parts of a delivery:
+
+- **At the checkout**: your buyers see the carriers of the shop, with the delay and the price for their address.
+- **After the payment**: Shiplico gets the order, checks the address and makes the label.
+
+The engine also receives the webhooks of Shiplico and calls your code.
 
 The API cannot create a label: a person confirms each batch in Shiplico.
 
@@ -34,6 +39,28 @@ Shiplico::Rails.client.orders.upsert("1001", reference: "CMD-1001")
 ```
 
 The [SDK](https://github.com/Shiplico/shiplico-sdk-ruby) describes each call.
+
+### Checkout
+
+The merchant chooses the delivery modes, their countries and their prices under **Delivery modes** in Shiplico. Your checkout shows the ones that go to the buyer. The weight is in grams, and the amounts are in cents.
+
+```ruby
+class DeliveriesController < ApplicationController
+  def index
+    offers = Shiplico::Rails.delivery_modes.filter_map do |mode|
+      price = mode.price_for(country: cart.country, postal_code: cart.postal_code, weight: cart.weight, goods: cart.amount)
+      { name: mode.name, carrier: mode.carrier_name, delay: mode.description, price: } if price
+    end
+    render json: offers
+  end
+end
+```
+
+`price_for` gives `nil` when the mode does not go to the country, or when the cart is too heavy. The price is 0 when the goods reach the amount of the free delivery. Show only the modes in the currency of the cart. The price does not include the customs duties of the destination country.
+
+The cache of Rails keeps a copy for one day, so the checkout does not wait for the API. When the API does not answer, the checkout keeps the old modes. The engine reads the modes again when the [webhook](#webhooks) `delivery_modes.updated` arrives.
+
+When the buyer pays, send the `name` of the mode in the field `delivery_mode:` of the order: Shiplico then knows the carrier and the service of the label.
 
 ### Pickup points
 
@@ -73,7 +100,7 @@ Save the choice of the buyer, then send its `id` and its `network` in the fields
     end
     ```
 
-The types are `label.created`, `label.refused`, `label.cancelled`, `return.created`, `batch.completed` and `ping`. Without a type, `on` listens to all of them.
+The types are `label.created`, `label.refused`, `label.cancelled`, `return.created`, `batch.completed`, `delivery_modes.updated` and `ping`. Without a type, `on` listens to all of them.
 
 Shiplico waits 5 seconds for the answer, so put long work in a queue. When a listener fails, the answer is an error and Shiplico sends the message again, for almost six hours. After a success, the cache of Rails remembers the message for one day, and a repeat is ignored. Two servers must share this memory.
 
