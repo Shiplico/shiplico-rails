@@ -16,7 +16,7 @@ The API cannot create a label: a person confirms each batch in Shiplico.
 
 - Rails 7.2 or later
 - Ruby 3.2 or later
-- A Shiplico plan that includes the API: Pro, Business or Scale
+- A Shiplico account. Every plan includes the API
 
 ## Installation
 
